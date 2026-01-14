@@ -88,6 +88,53 @@ MODALITY_CONFIGS = {
             modality_keys=["annotation.human.task_description"],
         ),
     },
+    "unitree_g1_inspire": {
+        # Matches datasets like:
+        # /data/LFT-W02_data/junjie/data/test_world_model/G1_Inspire_1201
+        # where meta/modality.json contains:
+        # - video: cam_high -> observation.images.cam_high
+        # - state/action: left_arm/right_arm/left_hand/right_hand
+        # - annotation: human.action.task_description -> task_index
+        "video": ModalityConfig(
+            delta_indices=[0],
+            modality_keys=["cam_high"],
+        ),
+        "state": ModalityConfig(
+            delta_indices=[0],
+            modality_keys=["left_arm", "right_arm", "left_hand", "right_hand"],
+        ),
+        "action": ModalityConfig(
+            # Keep consistent with GR00T training defaults (e.g. n_action_steps=30).
+            delta_indices=list(range(30)),
+            modality_keys=["left_arm", "right_arm", "left_hand", "right_hand"],
+            action_configs=[
+                ActionConfig(
+                    rep=ActionRepresentation.ABSOLUTE,
+                    type=ActionType.NON_EEF,
+                    format=ActionFormat.DEFAULT,
+                ),
+                ActionConfig(
+                    rep=ActionRepresentation.ABSOLUTE,
+                    type=ActionType.NON_EEF,
+                    format=ActionFormat.DEFAULT,
+                ),
+                ActionConfig(
+                    rep=ActionRepresentation.ABSOLUTE,
+                    type=ActionType.NON_EEF,
+                    format=ActionFormat.DEFAULT,
+                ),
+                ActionConfig(
+                    rep=ActionRepresentation.ABSOLUTE,
+                    type=ActionType.NON_EEF,
+                    format=ActionFormat.DEFAULT,
+                ),
+            ],
+        ),
+        "language": ModalityConfig(
+            delta_indices=[0],
+            modality_keys=["annotation.human.action.task_description"],
+        ),
+    },
     "libero_panda": {
         "video": ModalityConfig(
             delta_indices=[0],

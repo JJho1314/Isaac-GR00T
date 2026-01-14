@@ -3,10 +3,16 @@ import math
 import subprocess
 from typing import List, Optional, Tuple
 
-import av
 import cv2
 import numpy as np
 import torchvision
+
+try:
+    import av
+
+    PYAV_AVAILABLE = True
+except ImportError:
+    PYAV_AVAILABLE = False
 
 
 # Import decord with graceful fallback
@@ -275,6 +281,49 @@ def get_frames_by_indices(
             video_path, device="cpu", dimension_order="NHWC", num_ffmpeg_threads=0
         )
         return decoder.get_frames_at(indices=indices).data.numpy()
+    elif video_backend == "pyav":
+        # Efficient for our training usage: indices are typically contiguous (np.arange(T)).
+        # We decode sequentially and stop after max requested index.
+        if not PYAV_AVAILABLE:
+            raise ImportError("pyav is not available. Install it with: pip install av")
+
+        indices = np.asarray(indices, dtype=np.int64)
+        if indices.size == 0:
+            return np.empty((0, 0, 0, 3), dtype=np.uint8)
+
+        # Preserve requested order
+        order = indices.argsort()
+        sorted_indices = indices[order]
+        max_idx = int(sorted_indices[-1])
+        wanted = set(int(i) for i in sorted_indices.tolist())
+
+        container = av.open(video_path)
+        frames_by_idx: dict[int, np.ndarray] = {}
+        try:
+            for i, frame in enumerate(container.decode(video=0)):
+                if i > max_idx:
+                    break
+                if i in wanted:
+                    frames_by_idx[i] = frame.to_ndarray(format="rgb24")
+                    # Early exit if we have everything
+                    if len(frames_by_idx) == len(wanted):
+                        break
+        finally:
+            container.close()
+
+        # Some indices might be out of range; mimic other backends and raise
+        missing = [int(i) for i in sorted_indices.tolist() if int(i) not in frames_by_idx]
+        if missing:
+            raise ValueError(
+                f"Unable to read frames at indices {missing[:10]}{'...' if len(missing) > 10 else ''} "
+                f"from video {video_path}"
+            )
+
+        stacked_sorted = np.stack([frames_by_idx[int(i)] for i in sorted_indices.tolist()], axis=0)
+        # Undo sort to match original order
+        inv = np.empty_like(order)
+        inv[order] = np.arange(order.size)
+        return stacked_sorted[inv]
     elif video_backend == "ffmpeg":
         return _extract_frames_ffmpeg(video_path, list(indices))
     elif video_backend == "opencv":
@@ -285,7 +334,8 @@ def get_frames_by_indices(
             ret, frame = cap.read()
             if not ret:
                 raise ValueError(f"Unable to read frame at index {idx}")
-            frames.append(frame)
+            # OpenCV returns BGR by default; convert to RGB to match other backends.
+            frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
         cap.release()
         frames = np.array(frames)
         return frames

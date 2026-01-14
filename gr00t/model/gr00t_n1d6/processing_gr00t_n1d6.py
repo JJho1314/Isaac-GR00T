@@ -41,6 +41,9 @@ EMBODIMENT_TAG_TO_PROJECTOR_INDEX = {
     "oxe_google": 0,
     "oxe_widowx": 1,
     "new_embodiment": 10,
+    # Dataset-specific variants should generally reuse the "new_embodiment" projector unless
+    # you have a dedicated pretrained projector id for them.
+    "unitree_g1_inspire": 10,
 }
 
 
@@ -171,6 +174,13 @@ class Gr00tN1d6Processor(BaseProcessor):
         for k, v in EMBODIMENT_TAG_TO_PROJECTOR_INDEX.items():
             if k not in self.embodiment_id_mapping:
                 self.embodiment_id_mapping[k] = v
+        # Also handle user-registered / dataset-specific embodiment tags that may appear in
+        # modality_configs but are not present in the pretrained checkpoint's embodiment_id.json.
+        # Default behavior: map them to the "new_embodiment" projector id (or fall back to 0).
+        default_new_id = self.embodiment_id_mapping.get("new_embodiment", 0)
+        for emb_key in self.modality_configs.keys():
+            if emb_key not in self.embodiment_id_mapping:
+                self.embodiment_id_mapping[emb_key] = default_new_id
         self.shortest_image_edge = shortest_image_edge
         self.crop_fraction = crop_fraction
 

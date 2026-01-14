@@ -29,6 +29,11 @@ class EmbodimentTag(Enum):
     The Unitree G1 robot.
     """
 
+    UNITREE_G1_INSPIRE = "unitree_g1_inspire"
+    """
+    The Unitree G1 Inspire dataset variant (arms + hands + single camera).
+    """
+
     LIBERO_PANDA = "libero_panda"
     """
     The Libero panda robot.

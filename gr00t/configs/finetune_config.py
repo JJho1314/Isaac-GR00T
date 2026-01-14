@@ -25,6 +25,9 @@ class FinetuneConfig:
     embodiment_tag: EmbodimentTag
     """Identifier specifying which embodiment (robot configuration) this fine-tuning run targets."""
 
+    video_backend: str = "pyav"
+    """Video backend for decoding mp4s (e.g., 'torchcodec', 'pyav', 'opencv', 'ffmpeg', 'decord')."""
+
     modality_config_path: str | None = None
     """
     Path to a Python file defining the modality configuration for the given embodiment. 
